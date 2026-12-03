@@ -16,6 +16,8 @@ export const ContactForm = () => {
 
   const [hintMsg, setHintMsg] = useState('hint_moldes');
   const [successMsg, setSuccessMsg] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
 
   const handleSelectChange = (e) => {
@@ -46,25 +48,81 @@ export const ContactForm = () => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (validate()) {
-      // Mock submit endpoint
-      console.log('Sending Form Data:', formData);
-      setSuccessMsg(t('sent'));
-      
-      // Reset form
-      setFormData({
-        linea: 'moldes',
-        nombre: '',
-        empresa: '',
-        pais: '',
-        telefono: '',
-        email: '',
-        descripcion: ''
+    if (!validate() || isSubmitting) return;
+
+    setIsSubmitting(true);
+    setSuccessMsg('');
+    setErrorMsg('');
+
+    const lineLabels = {
+      moldes: 'Diseño y fabricación de moldes',
+      maquila: 'Maquila de productos plásticos',
+      optiferros: 'Productos Optiferros (PVC y seguridad)'
+    };
+    const selectedLine = lineLabels[formData.linea] || formData.linea;
+
+    try {
+      const response = await fetch('https://formsubmit.co/ajax/comercial1@optimoldessas.com', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({
+          'Línea de interés': selectedLine,
+          'Nombre': formData.nombre,
+          'Empresa': formData.empresa || 'No especificada',
+          'País': formData.pais || 'No especificado',
+          'Teléfono': formData.telefono || 'No especificado',
+          email: formData.email,
+          'Descripción del proyecto': formData.descripcion,
+          _subject: `Nueva solicitud web Optimoldes — ${selectedLine} (${formData.nombre})`,
+          _replyto: formData.email,
+          _template: 'table',
+          _captcha: 'false',
+          _honey: ''
+        })
       });
-      setHintMsg('hint_moldes');
-      setTimeout(() => setSuccessMsg(''), 5000);
+
+      const data = await response.json().catch(() => ({}));
+
+      if (response.ok && (data.success === true || data.success === 'true')) {
+        setSuccessMsg(t('sent'));
+        setFormData({
+          linea: 'moldes',
+          nombre: '',
+          empresa: '',
+          pais: '',
+          telefono: '',
+          email: '',
+          descripcion: ''
+        });
+        setHintMsg('hint_moldes');
+        setTimeout(() => setSuccessMsg(''), 7000);
+      } else if (data.message && /activat/i.test(data.message)) {
+        setErrorMsg(
+          lang === 'en'
+            ? 'Form activation pending: please check comercial1@optimoldessas.com and click the activation link sent by FormSubmit, then submit again.'
+            : 'Activación pendiente (solo la primera vez): revisa el correo comercial1@optimoldessas.com (y spam) y haz clic en el enlace "Activate Form" que acaba de llegar. Luego vuelve a enviar.'
+        );
+      } else {
+        setErrorMsg(
+          lang === 'en'
+            ? 'We could not send your request right now. Please email comercial1@optimoldessas.com or contact us via WhatsApp.'
+            : 'No pudimos enviar la solicitud en este momento. Por favor escríbenos a comercial1@optimoldessas.com o por WhatsApp.'
+        );
+      }
+    } catch (err) {
+      console.error('Form submission error:', err);
+      setErrorMsg(
+        lang === 'en'
+          ? 'Connection error while sending the form. Please try again or email comercial1@optimoldessas.com.'
+          : 'Error de conexión al enviar el formulario. Intenta de nuevo o escríbenos a comercial1@optimoldessas.com.'
+      );
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -204,9 +262,10 @@ export const ContactForm = () => {
             <div>
               <button 
                 type="submit" 
-                className="w-full sm:w-auto inline-block text-center font-bold text-[15px] py-3.5 px-6 rounded-custom bg-gold text-navy-900 hover:bg-[#e0940f] transition-all duration-200 cursor-pointer border-none"
+                disabled={isSubmitting}
+                className="w-full sm:w-auto inline-block text-center font-bold text-[15px] py-3.5 px-6 rounded-custom bg-gold text-navy-900 hover:bg-[#e0940f] transition-all duration-200 cursor-pointer border-none disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                {t('l7')}
+                {isSubmitting ? (lang === 'en' ? 'Sending...' : 'Enviando...') : t('l7')}
               </button>
             </div>
 
@@ -215,6 +274,13 @@ export const ContactForm = () => {
               <p className="mt-4 text-sm text-[#7BE0A0] font-semibold flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#7BE0A0] animate-ping" />
                 {successMsg}
+              </p>
+            )}
+
+            {/* Error or activation notice display */}
+            {errorMsg && (
+              <p className="mt-4 text-sm text-gold font-semibold leading-relaxed">
+                {errorMsg}
               </p>
             )}
 
