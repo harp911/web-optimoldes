@@ -235,8 +235,8 @@ export const ContactForm = () => {
               <small className="block font-mono text-[10px] tracking-widest uppercase text-[#7F97B5] mb-1.5">
                 {t('i2')}
               </small>
-              <a href="mailto:administracion@optimoldessas.com" className="text-white hover:text-cyan-soft no-underline font-semibold text-lg break-all">
-                administracion@optimoldessas.com
+              <a href="mailto:comercial1@optimoldessas.com" className="text-white hover:text-cyan-soft no-underline font-semibold text-lg break-all">
+                comercial1@optimoldessas.com
               </a>
             </div>
 
