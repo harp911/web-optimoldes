@@ -14,7 +14,6 @@ import { Faq } from './components/Faq';
 import { ContactForm } from './components/ContactForm';
 import { Footer } from './components/Footer';
 import { WhatsAppFab } from './components/WhatsAppFab';
-import { CustomCursor } from './components/CustomCursor';
 
 function AppContent() {
   // Intersection Observer for scroll-reveal elements
@@ -39,7 +38,6 @@ function AppContent() {
 
   return (
     <>
-      <CustomCursor />
       <Header />
       <main className="overflow-hidden">
         <Hero />
